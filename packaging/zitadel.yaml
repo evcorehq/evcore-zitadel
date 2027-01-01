@@ -1,0 +1,51 @@
+# The settings of Zitadel that EVCore needs. An update of the package replaces
+# this file. Your own settings go to /etc/evcore-zitadel/zitadel.env.
+
+# The web site of EVCore forwards the pages of Zitadel, and has the TLS. The
+# service keeps other hosts away from this port.
+Port: 8083
+TLS:
+  Enabled: false
+
+# A database of its own in the PostgreSQL of EVCore, which knows the system
+# user.
+Database:
+  postgres:
+    Host: /run/evcore-postgresql
+    Port: 5432
+    Database: evcore-zitadel
+    User:
+      Username: evcore-zitadel
+      SSL:
+        Mode: disable
+
+# Nothing goes to the maker of Zitadel.
+ServicePing:
+  Enabled: false
+Metrics:
+  Type: none
+
+# These values are for the first start. Later, the pages of Zitadel change
+# them.
+DefaultInstance:
+  InstanceName: EVCore
+  # The sign-in page in the program. The other one needs Node.js.
+  Features:
+    LoginV2:
+      Required: false
+  LoginPolicy:
+    # Only an administrator adds users.
+    AllowRegister: false
+    # Do not ask for a second factor at each first sign-in. A user can add one.
+    MfaInitSkipLifetime: 0s
+  PasswordComplexityPolicy:
+    # Length protects, not a mix of characters (NIST SP 800-63B).
+    MinLength: 15
+    HasLowercase: false
+    HasUppercase: false
+    HasNumber: false
+    HasSymbol: false
+  OIDCSettings:
+    # A user that an administrator blocked keeps the access for this long.
+    AccessTokenLifetime: 5m
+    IdTokenLifetime: 5m

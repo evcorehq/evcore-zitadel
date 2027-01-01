@@ -1,0 +1,11 @@
+# Zitadel listens on every address of the host, and has no setting for it. This
+# table drops the packets of other hosts to its port. The other rules of the
+# host stay as they are.
+table inet evcore_zitadel
+delete table inet evcore_zitadel
+table inet evcore_zitadel {
+  chain input {
+    type filter hook input priority filter - 10; policy accept;
+    iifname != "lo" tcp dport 8083 drop
+  }
+}

@@ -1,0 +1,18 @@
+# What Zitadel creates at the first start: the organization, the first
+# administrator, and the program that the setup uses.
+FirstInstance:
+  InstanceName: EVCore
+  PatPath: /var/lib/evcore-zitadel/token
+  Org:
+    Name: EVCore
+    Human:
+      UserName: admin
+      FirstName: EVCore
+      LastName: Administrator
+      PasswordChangeRequired: true
+    Machine:
+      Machine:
+        Username: evcore-setup
+        Name: The program evcore-setup on the host of EVCore
+      Pat:
+        ExpirationDate: "2100-01-01T00:00:00Z"
