@@ -26,6 +26,8 @@ contents:
     dst: /usr/lib/evcore/zitadel-setup
     file_info:
       mode: 0755
+  - src: packaging/scripts/api.sh
+    dst: /usr/lib/evcore/zitadel-api
   - src: packaging/evcore-zitadel.service
     dst: /usr/lib/systemd/system/evcore-zitadel.service
   - src: packaging/evcore-zitadel-firewall.service
