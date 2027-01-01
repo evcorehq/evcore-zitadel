@@ -29,7 +29,7 @@ if [ -e "${installed}" ]; then
   exit 0
 fi
 
-install -d -m 0700 -o evcore-zitadel -g evcore-zitadel "${installed%/*}"
+install -d -m 0755 -o root -g root "${installed%/*}"
 : >"${installed}"
 
 # A service that does not start is not a failed install: evcore-setup says

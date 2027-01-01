@@ -2,7 +2,7 @@
 # administrator, and the program that the setup uses.
 FirstInstance:
   InstanceName: EVCore
-  PatPath: /var/lib/evcore-zitadel/token
+  PatPath: /var/lib/evcore-zitadel/first-start/token
   Org:
     Name: EVCore
     Human:

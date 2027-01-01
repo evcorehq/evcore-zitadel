@@ -6,7 +6,8 @@ set -eu
 case "${1:-}" in
   remove | 0)
     if [ -d /run/systemd/system ]; then
-      systemctl disable --quiet --now evcore-zitadel.service
+      systemctl disable --quiet --now evcore-zitadel.service \
+        evcore-zitadel-firewall.service
     fi
     # The CSMS then has no sign-in, and its page says so.
     if [ -e /etc/evcore/sign-in.env ]; then

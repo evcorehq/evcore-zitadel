@@ -28,6 +28,8 @@ contents:
       mode: 0755
   - src: packaging/evcore-zitadel.service
     dst: /usr/lib/systemd/system/evcore-zitadel.service
+  - src: packaging/evcore-zitadel-firewall.service
+    dst: /usr/lib/systemd/system/evcore-zitadel-firewall.service
   - src: packaging/zitadel.yaml
     dst: /usr/share/evcore-zitadel/zitadel.yaml
   - src: packaging/first-start.yaml

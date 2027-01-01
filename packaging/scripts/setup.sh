@@ -23,6 +23,9 @@ sign_in=/etc/evcore/sign-in.env
 # are next to the databases, because the data is of no use without them.
 keys=/var/opt/evcore/zitadel
 state=/var/lib/evcore-zitadel
+# Zitadel writes the token of the first start here. The folder is its own, so
+# root reads the file as the user of Zitadel: it can be a link to another file.
+first_token="${state}/first-start/token"
 # The first password of admin. The file is there from the first start until
 # admin has a name and a role, so a setup that stops halfway can go on.
 first_password="${keys}/first-password"
@@ -79,7 +82,7 @@ read_address() {
 }
 
 write_address() {
-  install -d -m 0700 -o "${name}" -g "${name}" "${state}"
+  install -d -m 0755 -o root -g root "${state}"
   cat >"${state}/address.env" <<TEXT
 # Made by evcore-setup from EVCORE_PUBLIC_URL in ${evcore_settings}.
 ZITADEL_EXTERNALDOMAIN="${host}"
@@ -142,7 +145,7 @@ ready() {
 
 start_service() {
   systemctl daemon-reload
-  systemctl enable --quiet "${name}.service"
+  systemctl enable --quiet "${name}.service" "${name}-firewall.service"
   systemctl restart "${name}.service" || fail \
     "Zitadel does not start. See: journalctl -u ${name}"
   wait_until_ready
@@ -163,9 +166,11 @@ wait_until_ready() {
 
 # keep_token moves the token of the first start to the keys.
 keep_token() {
-  if [ -s "${state}/token" ]; then
-    install -m 0600 -o root -g root "${state}/token" "${keys}/setup-token"
-    rm "${state}/token"
+  if [ -s "${first_token}" ]; then
+    (umask 077 && runuser -u "${name}" -- cat "${first_token}" \
+      >"${keys}/setup-token.new")
+    mv "${keys}/setup-token.new" "${keys}/setup-token"
+    rm "${first_token}"
   fi
   [ -s "${keys}/setup-token" ] || fail \
     "${keys}/setup-token is missing. Restore it from a backup"
@@ -272,7 +277,7 @@ start() {
     create_database
   fi
 
-  if [ ! -e "${keys}/setup-token" ] && [ ! -e "${state}/token" ]; then
+  if [ ! -e "${keys}/setup-token" ] && [ ! -e "${first_token}" ]; then
     echo "Preparing Zitadel. This takes up to a minute." >&2
     (
       umask 077

@@ -118,6 +118,8 @@ equal "mode of the master key" \
   "$(stat -c '%a %U %G' "${keys}/masterkey")" "640 root evcore-zitadel"
 equal "mode of the token of the setup" \
   "$(stat -c '%a %U %G' "${keys}/setup-token")" "600 root root"
+equal "owner of the folder that the setup writes to" \
+  "$(stat -c '%a %U %G' /var/lib/evcore-zitadel)" "755 root root"
 [[ ! -e /run/evcore-zitadel-first-start.env ]] \
   || fail "the first password stays in a file"
 [[ ! -e "${keys}/first-password" ]] || fail "the first password stays in a file"
@@ -135,8 +137,22 @@ ip -n other address add 198.51.100.2/24 dev there
 ip -n other link set there up
 ip netns exec other timeout 3 bash -c 'exec 3<>/dev/tcp/198.51.100.1/9000' \
   || fail "another host does not reach the gateway"
-ip netns exec other timeout 3 bash -c 'exec 3<>/dev/tcp/198.51.100.1/8083' \
-  2>/dev/null && fail "another host reaches Zitadel without the web site"
+port_is_closed() {
+  ip netns exec other timeout 3 bash -c 'exec 3<>/dev/tcp/198.51.100.1/8083' \
+    2>/dev/null && fail "$1: another host reaches Zitadel without the web site"
+  return 0
+}
+port_is_closed "after the install"
+# Both delete every rule of the host.
+for action in restart reload; do
+  systemctl "${action}" nftables
+  # systemctl does not wait for the units that follow.
+  for _ in $(seq 10); do
+    nft list table inet evcore_zitadel >/dev/null 2>&1 && break
+    sleep 1
+  done
+  port_is_closed "after a ${action} of nftables"
+done
 ip netns delete other
 equal "the metrics through the web site" "$(status_of "${site}/debug/metrics")" 404
 equal "the console" "$(status_of --location "${site}/ui/console/users")" 200

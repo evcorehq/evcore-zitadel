@@ -1,0 +1,11 @@
+[Unit]
+Description=EVCore: close the port of Zitadel to other hosts again
+# The service nftables deletes every rule when it starts.
+After=nftables.service
+
+[Service]
+Type=oneshot
+ExecStart=nft -f /usr/share/evcore-zitadel/firewall.nft
+
+[Install]
+WantedBy=nftables.service

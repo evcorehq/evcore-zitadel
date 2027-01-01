@@ -36,7 +36,10 @@ users, roles and programs.
   system user can open it.
 - **One closed port.** Zitadel listens on port `8083` of every address, and has
   no setting for it. A table of nftables, `evcore_zitadel`, drops what comes from
-  another host. The web site of EVCore forwards the pages to the browser.
+  another host. The web site of EVCore forwards the pages to the browser. The
+  table comes back after a restart or a reload of `nftables.service`. After you
+  stop that service or run `nft flush ruleset`, run
+  `sudo systemctl reload evcore-zitadel`.
 - **One project in Zitadel**, `EVCore`, with the roles `admin`, `operator` and
   `viewer`. `evcore-setup` puts what EVCore needs to know in
   `/etc/evcore/sign-in.env`.
