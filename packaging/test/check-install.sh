@@ -120,6 +120,7 @@ equal "mode of the token of the setup" \
   "$(stat -c '%a %U %G' "${keys}/setup-token")" "600 root root"
 [[ ! -e /run/evcore-zitadel-first-start.env ]] \
   || fail "the first password stays in a file"
+[[ ! -e "${keys}/first-password" ]] || fail "the first password stays in a file"
 
 step "only this host reaches Zitadel"
 equal "the port on this host" "$(status_of -H 'Host: localhost:8081' \
@@ -146,6 +147,11 @@ runuser -u evcore -- /usr/lib/evcore/postgresql psql \
   && fail "the CSMS can read the database of Zitadel"
 
 step "sign in"
+rm -f "${jar}"
+curl --silent --location --cookie-jar "${jar}" --cookie "${jar}" \
+  --output "${page}" "${site}/auth/csms/sign-in"
+grep -q 'name="loginName"' "${page}" || fail "no page for the name"
+grep -qi 'register' "${page}" && fail "a visitor can make an account"
 first="$(first_password /tmp/install.log)"
 equal "a wrong password" "$(signs_in admin wrong)" null
 equal "the first password without a new one" "$(signs_in admin "${first}")" null
@@ -153,7 +159,6 @@ is_user "the first sign-in" \
   "$(signs_in admin "${first}" a-second-long-password)" admin roles.write
 is_user "the second sign-in" \
   "$(signs_in admin a-second-long-password)" admin roles.write
-grep -qi 'register' "${page}" && fail "a visitor can make an account"
 equal "the page with the users" "$(curl --silent --cookie "${jar}" \
   "${site}/api/me" | jq -r .usersUrl)" "${site}/ui/console/users"
 
@@ -285,5 +290,25 @@ install_packages "${package}"
 services_run
 is_user "the sign-in after a new install" \
   "$(signs_in admin a-third-long-password)" admin roles.write
+
+step "a first setup that stops halfway"
+systemctl stop evcore-zitadel
+rm -r "${keys}" "${sign_in}"
+runuser -u evcore-postgres -- /usr/lib/evcore/postgresql psql \
+  -h /run/evcore-postgresql -d postgres -c 'DROP DATABASE "evcore-zitadel"'
+# This curl stands for a Zitadel that fails after its first start.
+mkdir /root/broken
+cat >/root/broken/curl <<'TEXT'
+#!/bin/sh
+case "$*" in *"/management/v1/projects"*) exit 7 ;; esac
+exec /usr/bin/curl "$@"
+TEXT
+chmod +x /root/broken/curl
+PATH="/root/broken:${PATH}" evcore-setup || true
+[[ -s "${keys}/setup-token" && ! -e "${sign_in}" ]] \
+  || fail "the setup did not stop halfway"
+evcore-setup | tee /tmp/halfway.log
+is_user "the sign-in after it" "$(signs_in admin \
+  "$(first_password /tmp/halfway.log)" a-fourth-long-password)" admin roles.write
 
 echo "passed: ${package}"

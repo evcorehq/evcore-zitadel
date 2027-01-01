@@ -23,6 +23,9 @@ sign_in=/etc/evcore/sign-in.env
 # are next to the databases, because the data is of no use without them.
 keys=/var/opt/evcore/zitadel
 state=/var/lib/evcore-zitadel
+# The first password of admin. The file is there from the first start until
+# admin has a name and a role, so a setup that stops halfway can go on.
+first_password="${keys}/first-password"
 first_start=/run/evcore-zitadel-first-start.env
 name=evcore-zitadel
 address=127.0.0.1:8083
@@ -175,12 +178,12 @@ found() {
   printf '%s' "${result}" | jq -r '.result[0].id // empty'
 }
 
-# admin_id prints the id of the user with a name.
+# admin_id prints the id of the user admin. METHOD says how to compare the name.
 admin_id() {
   result="$(must POST /v2/users "{\"queries\": [{\"userNameQuery\": {
-    \"userName\": \"$1\", \"method\": \"TEXT_QUERY_METHOD_EQUALS\"}}]}")"
+    \"userName\": \"admin\", \"method\": \"TEXT_QUERY_METHOD_$1\"}}]}")"
   id="$(printf '%s' "${result}" | jq -r '.result[0].userId // empty')"
-  [ -n "${id}" ] || fail "Zitadel has no user $1"
+  [ -n "${id}" ] || fail "Zitadel has no user admin"
   echo "${id}"
 }
 
@@ -269,14 +272,13 @@ start() {
     create_database
   fi
 
-  password=
   if [ ! -e "${keys}/setup-token" ] && [ ! -e "${state}/token" ]; then
     echo "Preparing Zitadel. This takes up to a minute." >&2
-    password="$(random 10)"
     (
       umask 077
-      echo "ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD=\"${password}\"" \
-        >"${first_start}"
+      [ -s "${first_password}" ] || random 10 >"${first_password}"
+      echo "ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD=\"$(cat \
+        "${first_password}")\"" >"${first_start}"
     )
   fi
   start_service
@@ -284,21 +286,24 @@ start() {
   keep_token
   prepare_project
 
-  if [ -n "${password}" ]; then
+  password=
+  if [ -s "${first_password}" ]; then
+    password="$(cat "${first_password}")"
     # Zitadel adds a domain to the name of the first user.
-    admin="$(admin_id "admin@evcore.${host}")"
-    must PUT "/management/v1/users/${admin}/username" \
-      '{"userName": "admin"}' >/dev/null
+    admin="$(admin_id STARTS_WITH)"
+    unless_done PUT "/management/v1/users/${admin}/username" \
+      '{"userName": "admin"}'
     unless_done POST "/management/v1/users/${admin}/grants" \
       "{\"projectId\": \"${project}\", \"roleKeys\": [\"admin\"]}"
   fi
   write_sign_in
+  rm -f "${first_password}"
   echo "${password}"
 }
 
 new_admin_password() {
   [ -s "${keys}/setup-token" ] || fail "run evcore-setup first"
-  admin="$(admin_id admin)"
+  admin="$(admin_id EQUALS)"
   password="$(random 10)"
   must POST "/v2/users/${admin}/password" "{\"newPassword\": {
     \"password\": \"${password}\", \"changeRequired\": true}}" >/dev/null
