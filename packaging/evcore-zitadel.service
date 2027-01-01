@@ -1,0 +1,54 @@
+[Unit]
+Description=EVCore: Zitadel, the sign-in
+Documentation=https://zitadel.com/docs
+Wants=network-online.target
+After=network-online.target evcore-postgresql.service nftables.service
+# A reload of nftables deletes every rule. This one brings the rule back.
+# evcore-zitadel-firewall.service does that after a restart.
+ReloadPropagatedFrom=nftables.service
+# Keep trying while the database is away.
+PartOf=evcore.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=evcore-zitadel
+Group=evcore-zitadel
+# For the token of the first start. The folder above it belongs to root, because
+# evcore-setup writes there.
+StateDirectory=evcore-zitadel/first-start
+StateDirectoryMode=0700
+# evcore-setup writes the address of EVCore, and the password of the first
+# administrator for the first start.
+EnvironmentFile=/var/lib/evcore-zitadel/address.env
+EnvironmentFile=-/run/evcore-zitadel-first-start.env
+EnvironmentFile=-/etc/evcore-zitadel/zitadel.env
+# Without these rules, Zitadel does not start.
+ExecStartPre=+nft -f /usr/share/evcore-zitadel/firewall.nft
+ExecStartPre=/usr/lib/evcore/zitadel init zitadel \
+  --config /usr/share/evcore-zitadel/zitadel.yaml
+# A new version changes its tables here.
+ExecStart=/usr/lib/evcore/zitadel start-from-setup \
+  --config /usr/share/evcore-zitadel/zitadel.yaml \
+  --steps /usr/share/evcore-zitadel/first-start.yaml \
+  --masterkeyFile /var/opt/evcore/zitadel/masterkey
+ExecReload=+nft -f /usr/share/evcore-zitadel/firewall.nft
+ExecStopPost=-+nft delete table inet evcore_zitadel
+TimeoutStartSec=infinity
+Restart=on-failure
+RestartSec=5
+
+CapabilityBoundingSet=
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=evcore.target

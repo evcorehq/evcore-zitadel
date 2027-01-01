@@ -1,0 +1,68 @@
+# nfpm builds the .deb and the .rpm from this file. build.sh sets the
+# variables.
+name: evcore-zitadel
+arch: ${ARCH}
+platform: linux
+version: ${ZITADEL_VERSION}
+release: ${PACKAGE_RELEASE}
+section: net
+maintainer: Alexis Sánchez <aasanchez@users.noreply.github.com>
+vendor: Alexis Sánchez
+homepage: https://github.com/evcorehq/evcore-zitadel
+# The program Zitadel has the first licence, and the files around it the other.
+license: AGPL-3.0-only AND MIT
+description: |-
+  Sign-in service of EVCore: Zitadel
+  The official program of Zitadel as a systemd service, with the settings that
+  EVCore needs. It signs the users of EVCore in, and has the pages to manage
+  them. EVCore works with another OpenID Connect provider instead.
+contents:
+  - src: build/${ARCH}/zitadel
+    expand: true
+    dst: /usr/lib/evcore/zitadel
+    file_info:
+      mode: 0755
+  - src: packaging/scripts/setup.sh
+    dst: /usr/lib/evcore/zitadel-setup
+    file_info:
+      mode: 0755
+  - src: packaging/evcore-zitadel.service
+    dst: /usr/lib/systemd/system/evcore-zitadel.service
+  - src: packaging/evcore-zitadel-firewall.service
+    dst: /usr/lib/systemd/system/evcore-zitadel-firewall.service
+  - src: packaging/zitadel.yaml
+    dst: /usr/share/evcore-zitadel/zitadel.yaml
+  - src: packaging/first-start.yaml
+    dst: /usr/share/evcore-zitadel/first-start.yaml
+  - src: packaging/firewall.nft
+    dst: /usr/share/evcore-zitadel/firewall.nft
+  # It can hold the password of a database.
+  - src: packaging/zitadel.env
+    dst: /etc/evcore-zitadel/zitadel.env
+    type: config|noreplace
+    file_info:
+      mode: 0600
+  - src: build/${ARCH}/copyright
+    expand: true
+    dst: /usr/share/doc/evcore-zitadel/copyright
+scripts:
+  postinstall: packaging/scripts/postinstall.sh
+  preremove: packaging/scripts/preremove.sh
+  postremove: packaging/scripts/postremove.sh
+overrides:
+  deb:
+    depends:
+      - evcore (>= 0.4.0~)
+      - curl
+      - jq
+      - nftables
+      - passwd
+      - util-linux
+  rpm:
+    depends:
+      - evcore >= 0.4.0~
+      - curl
+      - jq
+      - nftables
+      - shadow-utils
+      - util-linux
