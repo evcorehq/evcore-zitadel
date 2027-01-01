@@ -66,7 +66,11 @@ jobs:
           go-version: stable
           cache: false
 
+      # nfpm can need a later Go than setup-go installs, and setup-go forbids Go
+      # to get another one.
       - name: Build the packages
+        env:
+          GOTOOLCHAIN: auto
         run: |
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
           PATH="$(go env GOPATH)/bin:${PATH}" ./build.sh
