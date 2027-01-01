@@ -9,6 +9,7 @@ This file is for people and coding agents who change `evcore-zitadel`.
 | `packaging/zitadel.yaml` | The settings that EVCore needs |
 | `packaging/first-start.yaml` | What Zitadel creates at the first start |
 | `packaging/scripts/setup.sh` | What `evcore-setup` runs: database, keys, project, roles, settings of the CSMS |
+| `packaging/scripts/api.sh` | The calls to the API of Zitadel: project, roles, administrator. The formula in [homebrew-tap](https://github.com/evcorehq/homebrew-tap) uses this file, `zitadel.yaml` and `first-start.yaml` too |
 | `packaging/test/` | The install test, next to `evcore` on a clean host |
 
 ## Commands
@@ -25,7 +26,7 @@ This file is for people and coding agents who change `evcore-zitadel`.
 ## A new version of Zitadel
 
 1. Read its release notes.
-2. Change `ZITADEL_VERSION` and both checksums in `versions.env`. Take the
+2. Change `ZITADEL_VERSION` and the four checksums in `versions.env`. Take the
    checksums from `checksums.txt` of that release. Set `PACKAGE_RELEASE` to 1.
 3. Add a section to `CHANGELOG.md` with the new version.
 4. Run the install test. A new major version also needs a test of the upgrade
