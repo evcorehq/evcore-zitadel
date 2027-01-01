@@ -137,15 +137,6 @@ start() {
   echo "${password}"
 }
 
-new_admin_password() {
-  [ -s "${keys}/setup-token" ] || fail "run evcore-setup first"
-  admin="$(admin_id EQUALS)"
-  password="$(random 10)"
-  must POST "/v2/users/${admin}/password" "{\"newPassword\": {
-    \"password\": \"${password}\", \"changeRequired\": true}}" >/dev/null
-  echo "${password}"
-}
-
 cd /
 case "${1:-}" in
   uses-evcore-database)

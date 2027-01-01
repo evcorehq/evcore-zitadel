@@ -175,6 +175,16 @@ prepare_admin() {
     "{\"projectId\": \"${project}\", \"roleKeys\": [\"admin\"]}"
 }
 
+# new_admin_password gives the user admin a new password, and prints it.
+new_admin_password() {
+  [ -s "${keys}/setup-token" ] || fail "run evcore-setup first"
+  admin="$(admin_id EQUALS)"
+  password="$(random 10)"
+  must POST "/v2/users/${admin}/password" "{\"newPassword\": {
+    \"password\": \"${password}\", \"changeRequired\": true}}" >/dev/null
+  echo "${password}"
+}
+
 # sign_in_settings prints the settings of the sign-in for the CSMS.
 sign_in_settings() {
   cat <<TEXT
